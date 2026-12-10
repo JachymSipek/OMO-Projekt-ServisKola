@@ -19,7 +19,7 @@ async def main():
         txt=await emp.inner_text('#errs'); check('UC01 validace povinných polí (telefon, kolo, kategorie)',('Telefon' in txt and 'Identifikace' in txt and 'kategorii' in txt),txt.replace('\n',' | '))
         # vyhledání kola podle sériového čísla (záložka Kód produktu)
         await emp.goto(URL+'#/home'); await emp.reload(); await emp.fill('#codeQ','RR100-5521'); await emp.click('button:has-text("Hledat")')
-        check('UC01 hledání podle sériového čísla otevře katalog služeb','Horské kolo' in await emp.inner_text('#app') and await emp.locator('[data-svc]').count()==6)
+        check('UC01 hledání podle sériového čísla otevře katalog služeb','Horské kolo' in await emp.inner_text('#app') and await emp.locator('[data-svc]').count()==20)
         await shot(emp,'01_katalog_sluzeb')
         # --- UC01 happy: účet přes telefon
         await emp.goto(URL+'#/home'); await emp.reload()

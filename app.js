@@ -1,7 +1,7 @@
 /* Servis kol – prototyp k Ú6 (OMO1, CECH_20). Statická SPA, data v localStorage. Bez knihoven. */
 (function(){
 'use strict';
-const KEY='servis_kola_v3';
+const KEY='servis_kola_v4';
 const ST={NEW:'Přijato',WAIT:'Čeká na schválení',READY:'Připraveno k převzetí',REP:'V opravě',PARTS:'Čeká na díly',WAITX:'Čeká na dodatečné schválení',PICK:'Připraveno k vyzvednutí',PAID:'Zaplaceno',REJ:'Zamítnuto'};
 const $=s=>document.querySelector(s);
 const esc=s=>String(s==null?'':s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
@@ -15,20 +15,57 @@ function seed(){return{
  seq:{order:1,invoice:1,sup:1},
  customers:[
   {id:'DEC-1001',name:'Petr Novák',phone:'777 123 456',email:'petr.novak@example.cz',bikes:[{name:'Rockrider ST 100',serial:'RR100-5521',type:'horske'},{name:'Riverside 500',serial:'RS500-1187',type:'mestske'}]},
-  {id:'DEC-1002',name:'Eva Dvořáková',phone:'602 555 010',email:'eva.d@example.cz',bikes:[{name:'Triban RC 120',serial:'TR120-9034',type:'silnicni'}]}],
+  {id:'DEC-1002',name:'Eva Dvořáková',phone:'602 555 010',email:'eva.d@example.cz',bikes:[{name:'Triban RC 120',serial:'TR120-9034',type:'silnicni'}]},
+  {id:'DEC-1003',name:'Martin Svoboda',phone:'731 222 333',email:'martin.svoboda@example.cz',bikes:[{name:'Rockrider E-ST 100',serial:'EST100-3301',type:'elektro'},{name:'Elops 520',serial:'EL520-7745',type:'mestske'}]}],
  services:[
-  {id:'s1',name:'Základní seřízení',price:490,min:30,icon:'tune'},{id:'s2',name:'Výměna brzdových destiček',price:290,min:30,icon:'brake'},
-  {id:'s3',name:'Výměna řetězu',price:250,min:30,icon:'chain'},{id:'s4',name:'Výměna pláště / duše',price:190,min:30,icon:'tyre'},
-  {id:'s5',name:'Centrování kola',price:390,min:60,icon:'wheel'},{id:'s6',name:'Generální servis',price:1490,min:180,icon:'full'}],
- bikeTypes:[{id:'horske',name:'Horské kolo',k:1},{id:'silnicni',name:'Silniční kolo',k:1},{id:'mestske',name:'Městské / trekingové',k:0.9},{id:'elektro',name:'Elektrokolo',k:1.5},{id:'detske',name:'Dětské kolo',k:0.6}],
+  {id:'s1',name:'Základní seřízení',price:490,min:30,icon:'tune'},
+  {id:'s2',name:'Výměna brzdových destiček',price:290,min:30,icon:'brake'},
+  {id:'s3',name:'Výměna řetězu',price:250,min:30,icon:'chain'},
+  {id:'s4',name:'Výměna pláště / duše',price:190,min:30,icon:'tyre'},
+  {id:'s5',name:'Centrování kola',price:390,min:60,icon:'wheel'},
+  {id:'s6',name:'Generální servis',price:1490,min:180,icon:'full'},
+  {id:'s7',name:'Seřízení brzd',price:190,min:20,icon:'brake'},
+  {id:'s8',name:'Seřízení řazení',price:190,min:20,icon:'tune'},
+  {id:'s9',name:'Výměna lanka brzdy / řazení',price:250,min:30,icon:'cable'},
+  {id:'s10',name:'Výměna kazety',price:290,min:30,icon:'chain'},
+  {id:'s11',name:'Výměna brzdového kotouče',price:290,min:30,icon:'brake'},
+  {id:'s12',name:'Odvzdušnění hydraulických brzd',price:490,min:45,icon:'brake'},
+  {id:'s13',name:'Montáž světel',price:150,min:15,icon:'light'},
+  {id:'s14',name:'Montáž blatníků / nosiče',price:250,min:30,icon:'full'},
+  {id:'s15',name:'Výměna pedálů',price:150,min:15,icon:'chain'},
+  {id:'s16',name:'Servis vidlice / odpružení',price:890,min:90,icon:'fork'},
+  {id:'s17',name:'Čištění a promazání kola',price:390,min:45,icon:'clean'},
+  {id:'s18',name:'Kontrola a nahuštění pneumatik',price:0,min:10,icon:'tyre'},
+  {id:'s19',name:'Výměna ráfku a přeplétání',price:990,min:120,icon:'wheel'},
+  {id:'s20',name:'Sezónní prohlídka',price:690,min:60,icon:'tune'}],
+ bikeTypes:[{id:'horske',name:'Horské kolo',k:1},{id:'silnicni',name:'Silniční kolo',k:1},{id:'mestske',name:'Městské / trekingové',k:0.9},{id:'elektro',name:'Elektrokolo',k:1.5},{id:'detske',name:'Dětské kolo',k:0.6},{id:'skladaci',name:'Skládací kolo',k:1.1}],
+ models:[['Rockrider ST 100','horske'],['Rockrider ST 520','horske'],['Rockrider XC 100','horske'],['Riverside 100','mestske'],['Riverside 500','mestske'],['Elops 120','mestske'],['Elops 520','mestske'],['Triban RC 120','silnicni'],['Triban RC 520','silnicni'],['Triban GRVL 120','silnicni'],['Rockrider E-ST 100','elektro'],['Riverside 500 E','elektro'],['Elops 920 E','elektro'],['B\'Twin Tilt 500','skladaci'],['B\'Twin Tilt 100','skladaci'],['Rockrider ST 500 (20")','detske'],['B\'Twin Racing Boy 500','detske'],['B\'Twin 500 (16")','detske']],
  parts:[
   {id:'p1',name:'Brzdové destičky',cat:'Brzdy',kind:'Originální díl',code:'4364083',stock:4,reserved:0,price:180},
   {id:'p2',name:'Řetěz 9r',cat:'Převody',kind:'Originální díl',code:'5521102',stock:2,reserved:0,price:320},
   {id:'p3',name:'Duše 28"',cat:'Duše / pláště',kind:'Kompatibilní díl',code:'4215205',stock:10,reserved:0,price:120},
   {id:'p4',name:'Plášť 28"',cat:'Duše / pláště',kind:'Originální díl',code:'4215777',stock:1,reserved:0,price:450},
-  {id:'p5',name:'Brzdové lanko',cat:'Brzdy',kind:'Kompatibilní díl',code:'5593567',stock:3,reserved:0,price:60},
+  {id:'p5',name:'Brzdové lanko',cat:'Lanka',kind:'Kompatibilní díl',code:'5593567',stock:3,reserved:0,price:60},
   {id:'p6',name:'Brzdový kotouč 160 mm',cat:'Brzdy',kind:'Kompatibilní díl',code:'5744518',stock:0,reserved:0,price:279},
-  {id:'p7',name:'Kazeta 9r',cat:'Převody',kind:'Originální díl',code:'5798257',stock:1,reserved:0,price:389}],
+  {id:'p7',name:'Kazeta 9r',cat:'Převody',kind:'Originální díl',code:'5798257',stock:1,reserved:0,price:389},
+  {id:'p8',name:'Brzdové destičky hydraulické',cat:'Brzdy',kind:'Originální díl',code:'8346120',stock:6,reserved:0,price:229},
+  {id:'p9',name:'Brzdový kotouč 180 mm',cat:'Brzdy',kind:'Kompatibilní díl',code:'5744519',stock:2,reserved:0,price:329},
+  {id:'p10',name:'Brzdová kapalina 100 ml',cat:'Brzdy',kind:'Originální díl',code:'8120055',stock:5,reserved:0,price:149},
+  {id:'p11',name:'Řetěz 11r',cat:'Převody',kind:'Originální díl',code:'8554301',stock:3,reserved:0,price:449},
+  {id:'p12',name:'Kazeta 11r',cat:'Převody',kind:'Originální díl',code:'8554890',stock:1,reserved:0,price:899},
+  {id:'p13',name:'Přehazovačka zadní',cat:'Převody',kind:'Originální díl',code:'8190772',stock:2,reserved:0,price:690},
+  {id:'p14',name:'Pedály (pár)',cat:'Převody',kind:'Kompatibilní díl',code:'8014433',stock:4,reserved:0,price:249},
+  {id:'p15',name:'Duše 26"',cat:'Duše / pláště',kind:'Kompatibilní díl',code:'4215206',stock:8,reserved:0,price:110},
+  {id:'p16',name:'Duše 29"',cat:'Duše / pláště',kind:'Kompatibilní díl',code:'4215207',stock:6,reserved:0,price:130},
+  {id:'p17',name:'Plášť 26"',cat:'Duše / pláště',kind:'Originální díl',code:'4215778',stock:2,reserved:0,price:420},
+  {id:'p18',name:'Plášť 29"',cat:'Duše / pláště',kind:'Originální díl',code:'4215779',stock:0,reserved:0,price:480},
+  {id:'p19',name:'Řadicí lanko',cat:'Lanka',kind:'Kompatibilní díl',code:'5593568',stock:5,reserved:0,price:55},
+  {id:'p20',name:'Bowden brzdový / řadicí',cat:'Lanka',kind:'Kompatibilní díl',code:'5593570',stock:4,reserved:0,price:79},
+  {id:'p21',name:'Přední světlo LED',cat:'Doplňky',kind:'Originální díl',code:'8670012',stock:7,reserved:0,price:299},
+  {id:'p22',name:'Zadní světlo LED',cat:'Doplňky',kind:'Originální díl',code:'8670013',stock:7,reserved:0,price:199},
+  {id:'p23',name:'Blatníky (sada)',cat:'Doplňky',kind:'Kompatibilní díl',code:'8670101',stock:3,reserved:0,price:349},
+  {id:'p24',name:'Zvonek',cat:'Doplňky',kind:'Kompatibilní díl',code:'8670220',stock:9,reserved:0,price:59},
+  {id:'p25',name:'Nosič zavazadel',cat:'Doplňky',kind:'Originální díl',code:'8670330',stock:2,reserved:0,price:599}],
  orders:[],supplier:[],invoices:[],
  sim:{invoiceError:false,registerDown:false,cardDeclined:false,noConfirm:false}
 };}
@@ -85,6 +122,8 @@ function bikeSvg(t){
 function partSvg(c){
   const g={'Brzdy':'<circle cx="30" cy="30" r="18" fill="none" stroke="#1c2430" stroke-width="3"/><circle cx="30" cy="30" r="5" fill="#6a7585"/><path d="M30 12v8M30 40v8M12 30h8M40 30h8" stroke="#6a7585" stroke-width="2"/>',
    'Převody':'<circle cx="30" cy="30" r="16" fill="none" stroke="#1c2430" stroke-width="6" stroke-dasharray="5 3"/><circle cx="30" cy="30" r="4" fill="#3b3fb5"/>',
+   'Lanka':'<path d="M8 40C22 40 22 18 32 18s12 22 22 22" fill="none" stroke="#1c2430" stroke-width="4"/><circle cx="8" cy="40" r="4" fill="#3b3fb5"/>',
+   'Doplňky':'<rect x="14" y="20" width="32" height="20" rx="6" fill="#cfd6df" stroke="#1c2430" stroke-width="3"/><circle cx="30" cy="30" r="5" fill="#3b3fb5"/>',
    'Duše / pláště':'<circle cx="30" cy="30" r="20" fill="none" stroke="#1c2430" stroke-width="8"/><circle cx="30" cy="30" r="9" fill="none" stroke="#6a7585" stroke-width="2"/>'}[c]||'';
   return '<svg viewBox="0 0 60 60" width="48" height="48" aria-hidden="true">'+g+'</svg>';
 }
@@ -94,6 +133,10 @@ function svcSvg(i){
    chain:'<ellipse cx="30" cy="30" rx="22" ry="12" fill="none" stroke="#1c2430" stroke-width="4" stroke-dasharray="6 3"/><circle cx="14" cy="30" r="6" fill="#0b5cad"/><circle cx="46" cy="30" r="6" fill="#0b5cad"/>',
    tyre:'<circle cx="30" cy="30" r="22" fill="none" stroke="#1c2430" stroke-width="8"/><circle cx="30" cy="30" r="4" fill="#0b5cad"/>',
    wheel:'<circle cx="30" cy="30" r="22" fill="none" stroke="#1c2430" stroke-width="3"/><path d="M30 8v44M8 30h44M14 14l32 32M46 14L14 46" stroke="#6a7585" stroke-width="1.5"/>',
+   cable:'<path d="M8 44C20 44 20 16 32 16s12 28 22 28" fill="none" stroke="#1c2430" stroke-width="4"/><circle cx="8" cy="44" r="4" fill="#3b3fb5"/><circle cx="54" cy="44" r="4" fill="#3b3fb5"/>',
+   light:'<circle cx="26" cy="30" r="12" fill="#ffe08a" stroke="#1c2430" stroke-width="3"/><path d="M42 24h14M42 30h14M42 36h14" stroke="#b26a00" stroke-width="3"/>',
+   clean:'<path d="M30 8c8 12 14 18 14 26a14 14 0 0 1-28 0c0-8 6-14 14-26z" fill="#9ec9f0" stroke="#1c2430" stroke-width="3"/>',
+   fork:'<path d="M20 8v30a10 10 0 0 0 20 0V8" fill="none" stroke="#1c2430" stroke-width="5"/><circle cx="30" cy="48" r="5" fill="#3b3fb5"/>',
    full:'<path d="M14 46L38 22M38 22a9 9 0 1 1 8-8l-6 2-3 5z" fill="none" stroke="#1c2430" stroke-width="5"/><path d="M44 44l6 6" stroke="#0b5cad" stroke-width="5"/>'}[i]||'';
   return '<svg viewBox="0 0 60 60" width="44" height="44" aria-hidden="true">'+g+'</svg>';
 }
@@ -175,6 +218,7 @@ function stepBike(d){
     h+='<p class="mut small">Kola z účtu zákazníka (nabídka podle dřívějších nákupů)</p><div class="tiles">'+d.cust.bikes.map((b,i)=>'<div class="tile" data-act="bikepick" data-i="'+i+'" tabindex="0">'+bikeSvg(b.type)+'<b>'+esc(b.name)+'</b><span class="mut small">'+esc(b.serial)+' · '+esc(btype(b.type).name)+'</span></div>').join('')+'</div><p><button class="pill" data-act="manualbike">Kolo není v účtu</button></p>';
   }else{
     h+='<div class="grid"><div><label>Název kola *</label><input id="bname" value="'+esc(d.bname)+'"></div><div><label>Sériové číslo / identifikace *</label><input id="bserial" value="'+esc(d.bserial)+'"></div></div><label>Kategorie kola *</label>'+bikeTiles('btypepick',d.btype);
+    h+='<label>Modely z nabídky'+(d.btype?' – '+esc(btype(d.btype).name):'')+'</label><div class="chips">'+S.models.filter(m=>!d.btype||m[1]===d.btype).map(m=>'<button class="chip" data-act="model" data-n="'+esc(m[0])+'" data-t="'+m[1]+'">'+esc(m[0])+'</button>').join('')+'</div>';
     if(d.cust)h+='<p><button class="pill" data-act="accbike">Vybrat z účtu</button></p>';
     h+='<p><button data-act="bikecontinue">Pokračovat</button></p>';
   }
@@ -347,6 +391,7 @@ const A={
   if(d.noAcc&&(d.phone||'').replace(/\D/g,'').length<9)e.push('Telefon zákazníka je povinný (min. 9 číslic).');
   if(!d.bname.trim()||!d.bserial.trim())e.push('Identifikace kola (název a sériové číslo) je povinná.');if(!d.btype)e.push('Vyberte kategorii kola.');
   d.err=e;if(!e.length)d.step='catalog';rerender()},
+ model(t){readDraft();draft.bname=t.dataset.n;draft.btype=t.dataset.t;rerender()},
  backbike(){readDraft();draft.step='bike';draft.err=[];rerender()},
  backcat(){readDraft();draft.step='catalog';rerender()},
  svcplus(t){readDraft();const d=draft;d.items[t.dataset.id]=(d.items[t.dataset.id]||0)+1;rerender()},
