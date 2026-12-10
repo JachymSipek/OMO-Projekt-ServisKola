@@ -4,6 +4,7 @@ Aplikace na zlepšení procesu servisu kola (servis v Decathlonu, podobný syst�
 OMO skupina CECH_20: Jáchym Šípek, Jan Mikolášek.
 
 Prototyp ověřuje TO-BE proces „Oprava jízdního kola v servisu“ podle analytické specifikace z Ú5 (UC01–UC04).
+Vzhled je inspirován systémem iCare (boční menu, záložky, dlaždice, katalog s + / −, spodní lišta s cenou); obrázky jsou vlastní.
 Aplikace byla vytvořena s pomocí AI (Claude), viz ověřovací protokol `docs/Protokol_U6_CECH_20.pdf`.
 
 ## Spuštění
@@ -19,7 +20,7 @@ Vpravo nahoře lze přepnout roli: **Zaměstnanec**, **Technik 1**, **Technik 2*
 ## Pokrytí
 | Případ užití | Obrazovka |
 |---|---|
-| UC01 Založení zakázky | Nová zakázka (hledání účtu, výběr kola a typu kola, ceník úkonů s tlačítky + a −, validace) |
+| UC01 Založení zakázky | Domů: hledání zákazníka (telefon / karta / e-mail) nebo kola (sériové číslo) → výběr kola → katalog služeb s ceníkem podle kategorie kola a tlačítky + / − → shrnutí → uložení (A1 bez účtu, A2 kolo mimo účet, validace) |
 | UC02 Posouzení a nabídka | Detail zakázky → rezervace skladu, nabídka, telefonát, třídění fronty |
 | UC03 Převzetí a oprava | Prioritní fronta, detail zakázky (objednávka dílů, dodatečná závada) |
 | UC04 Uzavření, faktura, platba | Detail zakázky, K vyzvednutí, Faktura (čárový kód), Pokladna, Účtenka |

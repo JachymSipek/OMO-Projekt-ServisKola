@@ -1,7 +1,7 @@
 /* Servis kol – prototyp k Ú6 (OMO1, CECH_20). Statická SPA, data v localStorage. Bez knihoven. */
 (function(){
 'use strict';
-const KEY='servis_kola_v2';
+const KEY='servis_kola_v3';
 const ST={NEW:'Přijato',WAIT:'Čeká na schválení',READY:'Připraveno k převzetí',REP:'V opravě',PARTS:'Čeká na díly',WAITX:'Čeká na dodatečné schválení',PICK:'Připraveno k vyzvednutí',PAID:'Zaplaceno',REJ:'Zamítnuto'};
 const $=s=>document.querySelector(s);
 const esc=s=>String(s==null?'':s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
@@ -14,17 +14,21 @@ const cls=s=>String(s).replace(/ /g,'-');
 function seed(){return{
  seq:{order:1,invoice:1,sup:1},
  customers:[
-  {id:'DEC-1001',name:'Petr Novák',phone:'777 123 456',bikes:[{name:'Rockrider ST 100',serial:'RR100-5521',type:'horske'},{name:'Riverside 500',serial:'RS500-1187',type:'mestske'}]},
-  {id:'DEC-1002',name:'Eva Dvořáková',phone:'602 555 010',bikes:[{name:'Triban RC 120',serial:'TR120-9034',type:'silnicni'}]}],
+  {id:'DEC-1001',name:'Petr Novák',phone:'777 123 456',email:'petr.novak@example.cz',bikes:[{name:'Rockrider ST 100',serial:'RR100-5521',type:'horske'},{name:'Riverside 500',serial:'RS500-1187',type:'mestske'}]},
+  {id:'DEC-1002',name:'Eva Dvořáková',phone:'602 555 010',email:'eva.d@example.cz',bikes:[{name:'Triban RC 120',serial:'TR120-9034',type:'silnicni'}]}],
  services:[
-  {id:'s1',name:'Základní seřízení',price:490,icon:'tune'},{id:'s2',name:'Výměna brzdových destiček',price:290,icon:'brake'},
-  {id:'s3',name:'Výměna řetězu',price:250,icon:'chain'},{id:'s4',name:'Výměna pláště / duše',price:190,icon:'tyre'},
-  {id:'s5',name:'Centrování kola',price:390,icon:'wheel'},{id:'s6',name:'Generální servis',price:1490,icon:'full'}],
+  {id:'s1',name:'Základní seřízení',price:490,min:30,icon:'tune'},{id:'s2',name:'Výměna brzdových destiček',price:290,min:30,icon:'brake'},
+  {id:'s3',name:'Výměna řetězu',price:250,min:30,icon:'chain'},{id:'s4',name:'Výměna pláště / duše',price:190,min:30,icon:'tyre'},
+  {id:'s5',name:'Centrování kola',price:390,min:60,icon:'wheel'},{id:'s6',name:'Generální servis',price:1490,min:180,icon:'full'}],
  bikeTypes:[{id:'horske',name:'Horské kolo',k:1},{id:'silnicni',name:'Silniční kolo',k:1},{id:'mestske',name:'Městské / trekingové',k:0.9},{id:'elektro',name:'Elektrokolo',k:1.5},{id:'detske',name:'Dětské kolo',k:0.6}],
  parts:[
-  {id:'p1',name:'Brzdové destičky',stock:4,reserved:0,price:180},{id:'p2',name:'Řetěz 9r',stock:2,reserved:0,price:320},
-  {id:'p3',name:'Duše 28"',stock:10,reserved:0,price:120},{id:'p4',name:'Plášť 28"',stock:1,reserved:0,price:450},
-  {id:'p5',name:'Brzdové lanko',stock:3,reserved:0,price:60}],
+  {id:'p1',name:'Brzdové destičky',cat:'Brzdy',kind:'Originální díl',code:'4364083',stock:4,reserved:0,price:180},
+  {id:'p2',name:'Řetěz 9r',cat:'Převody',kind:'Originální díl',code:'5521102',stock:2,reserved:0,price:320},
+  {id:'p3',name:'Duše 28"',cat:'Duše / pláště',kind:'Kompatibilní díl',code:'4215205',stock:10,reserved:0,price:120},
+  {id:'p4',name:'Plášť 28"',cat:'Duše / pláště',kind:'Originální díl',code:'4215777',stock:1,reserved:0,price:450},
+  {id:'p5',name:'Brzdové lanko',cat:'Brzdy',kind:'Kompatibilní díl',code:'5593567',stock:3,reserved:0,price:60},
+  {id:'p6',name:'Brzdový kotouč 160 mm',cat:'Brzdy',kind:'Kompatibilní díl',code:'5744518',stock:0,reserved:0,price:279},
+  {id:'p7',name:'Kazeta 9r',cat:'Převody',kind:'Originální díl',code:'5798257',stock:1,reserved:0,price:389}],
  orders:[],supplier:[],invoices:[],
  sim:{invoiceError:false,registerDown:false,cardDeclined:false,noConfirm:false}
 };}
@@ -78,6 +82,12 @@ function bikeSvg(t){
   const l=t==='detske'?34:30,rx=t==='detske'?86:90;
   return '<svg viewBox="0 0 120 56" width="96" height="45" role="img" aria-label="'+t+'">'+(t==='detske'?w(34,rad,th)+w(86,rad,th):'<circle cx="30" cy="40" r="'+rad+'" fill="none" stroke="#1c2430" stroke-width="'+th+'"/><circle cx="90" cy="40" r="'+rad+'" fill="none" stroke="#1c2430" stroke-width="'+th+'"/>')+frame+extra+'</svg>';
 }
+function partSvg(c){
+  const g={'Brzdy':'<circle cx="30" cy="30" r="18" fill="none" stroke="#1c2430" stroke-width="3"/><circle cx="30" cy="30" r="5" fill="#6a7585"/><path d="M30 12v8M30 40v8M12 30h8M40 30h8" stroke="#6a7585" stroke-width="2"/>',
+   'Převody':'<circle cx="30" cy="30" r="16" fill="none" stroke="#1c2430" stroke-width="6" stroke-dasharray="5 3"/><circle cx="30" cy="30" r="4" fill="#3b3fb5"/>',
+   'Duše / pláště':'<circle cx="30" cy="30" r="20" fill="none" stroke="#1c2430" stroke-width="8"/><circle cx="30" cy="30" r="9" fill="none" stroke="#6a7585" stroke-width="2"/>'}[c]||'';
+  return '<svg viewBox="0 0 60 60" width="48" height="48" aria-hidden="true">'+g+'</svg>';
+}
 function svcSvg(i){
   const g={tune:'<path d="M12 18h36M12 30h36M12 42h36" stroke="#1c2430" stroke-width="3"/><circle cx="22" cy="18" r="5" fill="#0b5cad"/><circle cx="38" cy="30" r="5" fill="#0b5cad"/><circle cx="26" cy="42" r="5" fill="#0b5cad"/>',
    brake:'<circle cx="30" cy="30" r="18" fill="none" stroke="#1c2430" stroke-width="4"/><rect x="26" y="4" width="8" height="14" fill="#b3261e"/><rect x="26" y="42" width="8" height="14" fill="#b3261e"/>',
@@ -97,11 +107,15 @@ function barcode(text){
 }
 
 /* ---------- Layout ---------- */
-const NAV={Zaměstnanec:[['#/orders','Zakázky'],['#/new','Nová zakázka'],['#/pickup','K vyzvednutí'],['#/register','Pokladna (sim.)'],['#/stock','Sklad & simulace']],
- Technik:[['#/orders','Zakázky'],['#/queue','Prioritní fronta'],['#/stock','Sklad & dodavatel']]};
+const IC={
+ home:'<path d="M4 11l8-7 8 7v9H4z"/>',list:'<path d="M5 7h14M5 12h14M5 17h14"/>',wrench:'<path d="M14 6a4 4 0 0 0 5 5l-9 9-3-3 9-9a4 4 0 0 1-2-2z"/>',
+ box:'<path d="M4 8l8-4 8 4v8l-8 4-8-4zM4 8l8 4 8-4M12 12v8"/>',cash:'<rect x="3" y="7" width="18" height="10" rx="2"/><circle cx="12" cy="12" r="2.5"/>',
+ stock:'<path d="M5 20V10M12 20V4M19 20v-7"/>',queue:'<path d="M4 6h16M4 12h10M4 18h6"/>',pick:'<path d="M6 8h12l-1 11H7zM9 8a3 3 0 0 1 6 0"/>'};
+const NAV={Zaměstnanec:[['#/home','Domů','home'],['#/orders','Servisní úkony','wrench'],['#/pickup','K vyzvednutí','pick'],['#/register','Pokladna','cash'],['#/stock','Sklad','stock']],
+ Technik:[['#/queue','Fronta','queue'],['#/orders','Servisní úkony','wrench'],['#/stock','Sklad','stock']]};
 function shell(){
-  const nav=(isEmp()?NAV.Zaměstnanec:NAV.Technik);const cur=location.hash||'#/orders';
-  $('#nav').innerHTML=nav.map(n=>'<a href="'+n[0]+'" class="'+(cur.startsWith(n[0])?'on':'')+'">'+n[1]+'</a>').join('');
+  const nav=(isEmp()?NAV.Zaměstnanec:NAV.Technik);const cur=location.hash||'#/home';
+  $('#nav').innerHTML=nav.map(n=>'<a href="'+n[0]+'" class="'+(cur.startsWith(n[0])||(n[0]==='#/home'&&cur==='#/new')?'on':'')+'"><svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">'+IC[n[2]]+'</svg><span>'+n[1]+'</span></a>').join('');
   $('#userSel').innerHTML=USERS.map(u=>'<option'+(u===user?' selected':'')+'>'+u+'</option>').join('');
 }
 function badge(s){return '<span class="badge s-'+cls(s)+'">'+esc(s)+'</span>'}
@@ -113,52 +127,87 @@ function ordersTable(list){
 
 /* ---------- Stránky ---------- */
 let draft=null;
-function newDraft(){return{q:'',cust:null,noAcc:false,name:'',phone:'',bikeIdx:'',manualBike:false,bname:'',bserial:'',btype:'',items:{},defect:'',err:[]}}
-function pageNew(){
-  if(!isEmp())return '<div class="card notice">Zakázku zakládá zaměstnanec. Přepněte roli vpravo nahoře.</div>';
-  if(!draft)draft=newDraft();const d=draft;
-  const found=d.q?S.customers.filter(c=>(c.name+c.phone+c.id).toLowerCase().includes(d.q.toLowerCase())):[];
-  let h='<h1>Nová servisní zakázka</h1><div class="card"><h2>1. Zákazník</h2>';
-  if(!d.cust&&!d.noAcc){
-    h+='<label>Hledat zákaznický účet (jméno, telefon, číslo účtu)</label><div class="row"><input id="q" value="'+esc(d.q)+'" placeholder="např. Novák" style="max-width:340px"><button data-act="search">Hledat</button><button class="sec" data-act="noacc">Zákazník nemá účet</button></div>';
-    if(d.q)h+=found.length?'<table><tbody>'+found.map(c=>'<tr><td>'+esc(c.name)+'</td><td>'+esc(c.id)+'</td><td>'+esc(c.phone)+'</td><td><button data-act="pick" data-id="'+c.id+'">Vybrat</button></td></tr>').join('')+'</tbody></table>':'<p class="mut">Účet nenalezen – lze zadat kontakt ručně.</p>';
-  }else if(d.cust){
-    h+='<p><b>'+esc(d.cust.name)+'</b> · účet '+esc(d.cust.id)+' · tel. <input id="phone" value="'+esc(d.phone)+'" style="width:160px;display:inline-block"> <button class="sec" data-act="unpick">Změnit</button></p>';
-  }else{
-    h+='<div class="notice small">Zákazník bez účtu – kontaktní údaje se zadají ručně (telefon je povinný).</div><div class="grid"><div><label>Jméno a příjmení</label><input id="name" value="'+esc(d.name)+'"></div><div><label>Telefon *</label><input id="phone" value="'+esc(d.phone)+'"></div></div><button class="sec" data-act="unpick">Zpět na hledání</button>';
-  }
-  h+='</div><div class="card"><h2>2. Kolo</h2>';
-  if(d.cust&&!d.manualBike){
-    h+='<label>Kolo z účtu *</label><div class="tiles">'+d.cust.bikes.map((b,i)=>'<div class="tile'+(String(d.bikeIdx)===String(i)?' sel':'')+'" data-act="bikepick" data-i="'+i+'">'+bikeSvg(b.type)+'<b>'+esc(b.name)+'</b><span class="mut small">'+esc(b.serial)+' · '+esc(btype(b.type).name)+'</span></div>').join('')+'</div><button class="sec" data-act="manualbike" style="margin-top:6px">Kolo není v účtu</button>';
-  }else{
-    h+='<div class="grid"><div><label>Název kola *</label><input id="bname" value="'+esc(d.bname)+'"></div><div><label>Sériové číslo / identifikace *</label><input id="bserial" value="'+esc(d.bserial)+'"></div></div><label>Typ kola *</label><div class="tiles">'+S.bikeTypes.map(b=>'<div class="tile'+(d.btype===b.id?' sel':'')+'" data-act="btypepick" data-id="'+b.id+'">'+bikeSvg(b.id)+'<b>'+b.name+'</b></div>').join('')+'</div>';
-    if(d.cust)h+='<button class="sec" data-act="accbike" style="margin-top:6px">Vybrat z účtu</button>';
-  }
-  const bt=curType(d);
-  h+='</div><div class="card"><h2>3. Servisní úkony a ceník'+(bt?' – '+esc(btype(bt).name):'')+'</h2>';
-  if(!bt)h+='<p class="mut">Nejdřív vyberte kolo / typ kola, ceny se řídí typem kola.</p>';
-  else{
-    h+='<table class="cat"><tbody>'+S.services.map(sv=>{const q=d.items[sv.id]||0;return '<tr class="'+(q?'inrow':'')+'"><td style="width:56px">'+svcSvg(sv.icon)+'</td><td><b>'+esc(sv.name)+'</b></td><td>'+kc(priceOf(sv,bt))+'</td><td style="width:140px"><div class="qty"><button class="sec" data-act="svcminus" data-id="'+sv.id+'" aria-label="odebrat '+esc(sv.name)+'"'+(q?'':' disabled')+'>−</button><span>'+q+'</span><button data-act="svcplus" data-id="'+sv.id+'" aria-label="přidat '+esc(sv.name)+'">+</button></div></td></tr>'}).join('')+'</tbody></table>';
-    h+='<p class="right"><b>Orientační cena úkonů: '+kc(draftTotal(d))+'</b></p>';
-  }
-  h+='</div><div class="card"><h2>4. Závada</h2>';
-  h+='<label>Popis závady *</label><textarea id="defect" rows="3">'+esc(d.defect)+'</textarea>';
-  if(d.err.length)h+='<div class="notice err" id="errs">'+d.err.map(esc).join('<br>')+'</div>';
-  h+='<p><button data-act="saveorder">Uložit zakázku</button></p></div>';
-  return h;
-}
-function curType(d){if(d.cust&&!d.manualBike){const b=d.cust.bikes[d.bikeIdx];return b?b.type:''}return d.btype}
+function newDraft(){return{step:'start',tab:'code',codeQ:'',custQ:'',msg:'',found:null,cust:null,noAcc:false,name:'',phone:'',email:'',bikeIdx:'',manualBike:false,bname:'',bserial:'',btype:'',items:{},defect:'',err:[]}}
+function curBike(d){if(d.cust&&!d.manualBike){return d.cust.bikes[d.bikeIdx]||null}return d.bname||d.bserial||d.btype?{name:d.bname,serial:d.bserial,type:d.btype}:null}
+function curType(d){const b=curBike(d);return b?b.type:''}
 function draftTotal(d){const t=curType(d);return S.services.reduce((a,sv)=>a+(d.items[sv.id]||0)*priceOf(sv,t),0)}
+function draftMinutes(d){return S.services.reduce((a,sv)=>a+(d.items[sv.id]||0)*sv.min,0)}
+const mins=m=>m>=60?Math.floor(m/60)+' h'+(m%60?' '+m%60+' min':''):m+' min';
 function readDraft(){
   const g=id=>{const e=document.getElementById(id);return e?e.value:null};
   const d=draft;if(!d)return;
-  ['q','name','phone','bname','bserial','defect'].forEach(k=>{const v=g(k);if(v!==null)d[k]=v});
-  const b=g('bikeIdx');if(b!==null)d.bikeIdx=b;
+  ['codeQ','custQ','name','phone','email','bname','bserial','defect'].forEach(k=>{const v=g(k);if(v!==null)d[k]=v});
+}
+function bikeTiles(act,sel){return '<div class="tiles">'+S.bikeTypes.map(b=>'<div class="tile'+(sel===b.id?' sel':'')+'" data-act="'+act+'" data-id="'+b.id+'" tabindex="0">'+bikeSvg(b.id)+'<b>'+b.name+'</b></div>').join('')+'</div>'}
+function custBar(d){
+  if(!d.cust&&!d.noAcc)return '';
+  return '<div class="card row between"><div><b>'+esc(d.cust?d.cust.name:(d.name||'Zákazník bez účtu'))+'</b>'+(d.cust?' · věrnostní karta / účet '+esc(d.cust.id):' · bez účtu')+'</div><button class="pill" data-act="restart">Změnit zákazníka</button></div>';
+}
+function pageNew(){
+  if(!isEmp())return '<div class="card notice">Zakázku zakládá zaměstnanec. Přepněte roli vpravo nahoře.</div>';
+  if(!draft)draft=newDraft();const d=draft;
+  if(d.step==='start')return stepStart(d);
+  if(d.step==='bike')return stepBike(d);
+  if(d.step==='catalog')return stepCatalog(d);
+  return stepSummary(d);
+}
+function stepStart(d){
+  const tabs=[['code','Kód produktu'],['cust','Zákazník'],['cat','Katalog']];
+  let h='<div class="hero"><h1>Vytvořit servisní úkon</h1><p>prodloužit životnost oblíbených sportovních produktů našich zákazníků</p></div><div class="panel wide"><div class="tabs">'+tabs.map(t=>'<a href="#" data-act="tab" data-id="'+t[0]+'" class="'+(d.tab===t[0]?'on':'')+'">'+t[1]+'</a>').join('')+'</div><div class="pbody">';
+  if(d.tab==='code'){
+    h+='<b>Naskenujte nebo zadejte sériové číslo kola, abyste ušetřili čas</b><p class="mut small">Např. RR100-5521 nebo TR120-9034 (kola z účtu zákazníka)</p><div class="search"><input id="codeQ" placeholder="sériové číslo" value="'+esc(d.codeQ)+'"><button data-act="findcode">Hledat</button></div>';
+  }else if(d.tab==='cust'){
+    h+='<b>Vyhledat zákazníka</b><label>Telefonní číslo / věrnostní karta / e-mail</label><div class="search"><input id="custQ" placeholder="Např. 777123456, DEC-1001, jméno@doména.cz" value="'+esc(d.custQ)+'"><button data-act="findcust">Hledat</button></div>';
+    if(d.found&&d.found.length)h+='<div class="tiles" style="margin-top:10px">'+d.found.map(c=>'<div class="tile" data-act="pick" data-id="'+c.id+'" tabindex="0"><b>'+esc(c.name)+'</b><span class="mut small">'+esc(c.phone)+'</span><span class="mut small">'+esc(c.id)+'</span></div>').join('')+'</div>';
+    if(d.found&&!d.found.length)h+='<div class="notice">Nepodařilo se vám najít zákazníka? <button class="pill" data-act="manualcust">Zadat zákazníka ručně (bez účtu)</button></div>';
+  }else{
+    h+='<b>Vyberte kategorii kola</b><p class="mut small">Zákazník musí být vybrán nejdřív (záložka Zákazník).</p>'+bikeTiles('tilecat',d.btype);
+  }
+  if(d.msg)h+='<div class="notice err">'+esc(d.msg)+'</div>';
+  h+='</div></div><h2 class="sec">Časté služby</h2><div class="chips">'+S.services.map(sv=>'<button class="chip" data-act="chip" data-id="'+sv.id+'">'+esc(sv.name)+(d.items[sv.id]?' ×'+d.items[sv.id]:'')+'</button>').join('')+'</div>';
+  return h;
+}
+function stepBike(d){
+  let h=custBar(d);
+  if(d.noAcc&&!d.cust)h+='<div class="card"><h2>Kontakt na zákazníka (bez účtu)</h2><div class="grid"><div><label>Jméno a příjmení</label><input id="name" value="'+esc(d.name)+'"></div><div><label>Telefon *</label><input id="phone" value="'+esc(d.phone)+'"></div></div></div>';
+  h+='<div class="card"><h2>Kolo</h2>';
+  if(d.cust&&!d.manualBike){
+    h+='<p class="mut small">Kola z účtu zákazníka (nabídka podle dřívějších nákupů)</p><div class="tiles">'+d.cust.bikes.map((b,i)=>'<div class="tile" data-act="bikepick" data-i="'+i+'" tabindex="0">'+bikeSvg(b.type)+'<b>'+esc(b.name)+'</b><span class="mut small">'+esc(b.serial)+' · '+esc(btype(b.type).name)+'</span></div>').join('')+'</div><p><button class="pill" data-act="manualbike">Kolo není v účtu</button></p>';
+  }else{
+    h+='<div class="grid"><div><label>Název kola *</label><input id="bname" value="'+esc(d.bname)+'"></div><div><label>Sériové číslo / identifikace *</label><input id="bserial" value="'+esc(d.bserial)+'"></div></div><label>Kategorie kola *</label>'+bikeTiles('btypepick',d.btype);
+    if(d.cust)h+='<p><button class="pill" data-act="accbike">Vybrat z účtu</button></p>';
+    h+='<p><button data-act="bikecontinue">Pokračovat</button></p>';
+  }
+  if(d.err.length)h+='<div class="notice err" id="errs">'+d.err.map(esc).join('<br>')+'</div>';
+  return h+'</div>';
+}
+function bar(d,btn){
+  const n=Object.values(d.items).reduce((a,b)=>a+b,0);
+  return '<div class="bar"><div><span class="mut small">Zákazník</span><b>'+esc(d.cust?d.cust.name:(d.name||'bez účtu'))+'</b></div><div><span class="mut small">Celkem</span><b>'+kc(draftTotal(d))+'</b></div><div><span class="mut small">Předpokládaný čas</span><b>'+mins(draftMinutes(d))+'</b></div><div><span class="mut small">Služby</span><b>'+n+'</b></div>'+btn+'</div>';
+}
+function stepCatalog(d){
+  const b=curBike(d),t=curType(d);
+  let h='<p class="crumb">Proces › Cyklistika › '+esc(btype(t).name)+' › Služby</p><div class="card prod">'+bikeSvg(t)+'<div><span class="mut small">Název produktu</span><b>'+esc(b.name)+'</b><br><span class="mut small">Sériové číslo: '+esc(b.serial)+'</span></div><button class="pill" data-act="backbike">Změnit kolo</button></div>';
+  h+='<div class="tabs"><a class="on" href="#">Služby</a></div><h2 class="sec">SLUŽBY – ceník pro '+esc(btype(t).name)+'</h2><div class="cards">';
+  h+=S.services.map(sv=>{const q=d.items[sv.id]||0;return '<div class="pcard'+(q?' on':'')+'" data-svc="'+sv.id+'"><div class="ph"><span class="badge">'+mins(sv.min)+'</span></div><div class="pb">'+svcSvg(sv.icon)+'<div><b>'+esc(sv.name)+'</b><br><b>'+kc(priceOf(sv,t))+'</b></div></div><div class="pf"><div class="qty"><button data-act="svcminus" data-id="'+sv.id+'" aria-label="odebrat '+esc(sv.name)+'"'+(q?'':' disabled')+'>−</button><span>'+q+'</span><button data-act="svcplus" data-id="'+sv.id+'" aria-label="přidat '+esc(sv.name)+'">+</button></div></div></div>'}).join('')+'</div>';
+  return h+bar(d,'<button class="big" data-act="tosummary">Vytvořit zakázku</button>');
+}
+function stepSummary(d){
+  const b=curBike(d),t=curType(d);const items=S.services.filter(sv=>d.items[sv.id]>0);
+  const due=new Date(Date.now()+2*864e5).toLocaleDateString('cs-CZ');
+  let h='<div class="two"><div class="card"><h2>Servisní úkony</h2>'+items.map(sv=>'<div class="line">'+svcSvg(sv.icon)+'<div class="grow"><b>'+esc(sv.name)+'</b><br><b>'+kc(priceOf(sv,t))+'</b></div><div class="qty"><button class="sec" data-act="svcminus" data-id="'+sv.id+'" aria-label="odebrat '+esc(sv.name)+'">'+(d.items[sv.id]===1?'🗑':'−')+'</button><span>'+d.items[sv.id]+'</span><button data-act="svcplus" data-id="'+sv.id+'" aria-label="přidat '+esc(sv.name)+'">+</button></div></div>').join('')+(items.length?'':'<p class="mut">Žádné úkony – vraťte se do katalogu.</p>')+'<p><button class="pill" data-act="backcat">← Katalog služeb</button></p></div>';
+  h+='<div class="card"><h2>Informace týkající se úkonu</h2><div class="line">'+bikeSvg(t)+'<div><b>'+esc(b.name)+'</b><br><span class="mut small">Sériové číslo: '+esc(b.serial)+'<br>Kategorie: '+esc(btype(t).name)+'</span></div></div>';
+  h+='<label>Zákazník</label><div class="small"><b>'+esc(d.cust?d.cust.name:(d.name||'bez účtu'))+'</b>'+(d.cust?' · '+esc(d.cust.id):'')+'</div><label>Telefon zákazníka *</label><input id="phone" value="'+esc(d.phone)+'"><label>Typ úkonu</label><div class="small">Standard (třídění se určí při posouzení)</div><label>Popis závady *</label><textarea id="defect" rows="3" placeholder="Soukromý komentář / popis závady">'+esc(d.defect)+'</textarea>';
+  h+='<div class="small mut" style="margin-top:8px">Datum závazku: '+due+' · Stav: <b>VYTVÁŘENÍ</b></div>';
+  if(d.err.length)h+='<div class="notice err" id="errs">'+d.err.map(esc).join('<br>')+'</div>';
+  return h+'</div></div>'+bar(d,'<button class="big" data-act="saveorder">Uložit zakázku</button>');
 }
 function pageOrders(){
-  const f=window._f||'';
-  const list=S.orders.slice().reverse().filter(o=>!f||o.status===f);
-  return '<h1>Zakázky</h1><div class="card"><div class="row"><label style="margin:0">Filtr stavu</label><select id="flt" style="max-width:280px"><option value="">Všechny</option>'+Object.values(ST).map(s=>'<option'+(f===s?' selected':'')+'>'+s+'</option>').join('')+'</select></div>'+ordersTable(list)+'</div>';
+  const f=window._f||'',q=(window._q||'').toLowerCase();
+  const cnt=s=>S.orders.filter(o=>o.status===s).length;
+  const col=(title,sub,sts)=>'<div class="col"><div class="colh">'+title+(sub?'<br><small>'+sub+'</small>':'')+'</div>'+sts.map(s=>'<a href="#" data-act="flt" data-s="'+s+'" class="'+(f===s?'on':'')+'">'+s+' <span class="n">'+cnt(s)+'</span></a>').join('')+'</div>';
+  let list=S.orders.slice().reverse().filter(o=>(!f||o.status===f)&&(!q||(o.id+o.customer.name+o.customer.phone+o.bike.name+o.bike.serial).toLowerCase().includes(q)));
+  return '<h1>Hledat servisní úkon(y)</h1><div class="cols">'+col('PROBÍHAJÍCÍ SERVISNÍ ÚKONY','nové a posuzované',[ST.NEW,ST.WAIT,ST.READY])+col('PROBÍHAJÍCÍ SERVISNÍ ÚKONY','v dílně',[ST.REP,ST.PARTS,ST.WAITX,ST.PICK])+col('DOKONČENÉ SERVISNÍ ÚKONY','',[ST.PAID,ST.REJ])+'</div><div class="card"><div class="row between"><b>'+(f?esc(f):'Všechny zakázky')+(q?' · hledání „'+esc(window._q)+'“':'')+'</b>'+((f||q)?'<button class="pill" data-act="fltclear">Zrušit filtr</button>':'')+'</div>'+ordersTable(list)+'</div>';
 }
 function callsHtml(o,kind){
   const c=o.calls.filter(x=>!kind||x.kind===kind);
@@ -184,10 +233,14 @@ function partsStatus(items){
   if(!items.length)return '<p class="mut small">Bez dílů.</p>';
   return '<table><thead><tr><th>Díl</th><th>Požadováno</th><th>Rezervováno</th><th>Chybí</th><th>Objednáno</th></tr></thead><tbody>'+items.map(it=>{const m=stillMissing(it);return '<tr><td>'+esc(part(it.partId).name)+'</td><td>'+it.qty+'</td><td>'+it.reserved+'</td><td class="'+(m?'warn':'')+'">'+m+'</td><td>'+(it.ordered||0)+'</td></tr>'}).join('')+'</tbody></table>';
 }
+const tmpParts={},tmpCat={};
 function partsEditor(prefix){
-  return '<label>Díly (volitelné)</label><div class="row"><select id="'+prefix+'part" style="max-width:260px"><option value="">– díl –</option>'+S.parts.map(p=>'<option value="'+p.id+'">'+esc(p.name)+' (skladem '+avail(p)+')</option>').join('')+'</select><input id="'+prefix+'qty" type="number" min="1" value="1" style="width:80px"><button class="sec" data-act="addpart" data-prefix="'+prefix+'">Přidat díl</button></div><div id="'+prefix+'list" class="small">'+(tmpParts[prefix]||[]).map((it,i)=>esc(part(it.partId).name)+' ×'+it.qty+' <a href="#" data-act="delpart" data-prefix="'+prefix+'" data-i="'+i+'">odebrat</a>').join(' · ')+'</div>';
+  const q=tmpParts[prefix]||{};const cat=tmpCat[prefix]||'';
+  const cats=[...new Set(S.parts.map(p=>p.cat))];
+  const list=S.parts.filter(p=>!cat||p.cat===cat);
+  return '<div class="partsbox"><div class="pside"><b class="small">NÁHRADNÍ DÍLY</b><a href="#" data-act="pcat" data-prefix="'+prefix+'" data-c="" class="'+(!cat?'on':'')+'">Všechny</a>'+cats.map(c=>'<a href="#" data-act="pcat" data-prefix="'+prefix+'" data-c="'+esc(c)+'" class="'+(cat===c?'on':'')+'">'+esc(c)+'</a>').join('')+'</div><div class="cards">'+list.map(p=>{const n=q[p.id]||0,av=avail(p);return '<div class="pcard'+(n?' on':'')+'" data-part="'+p.id+'"><div class="ph '+(p.kind==='Originální díl'?'orig':'comp')+'">'+p.kind+'</div><div class="pb">'+partSvg(p.cat)+'<div class="small"><b>'+esc(p.name)+'</b><br><span class="mut">'+p.code+'</span><br><b>'+kc(p.price)+'</b></div></div><div class="pf"><div class="qty"><button data-act="partminus" data-prefix="'+prefix+'" data-id="'+p.id+'" aria-label="odebrat '+esc(p.name)+'"'+(n?'':' disabled')+'>−</button><span>'+n+'</span><button data-act="partplus" data-prefix="'+prefix+'" data-id="'+p.id+'" aria-label="přidat '+esc(p.name)+'">+</button></div><span class="stk">Skladem '+av+' <i class="dot '+(av>0?'g':'r')+'"></i></span></div></div>'}).join('')+'</div></div>';
 }
-const tmpParts={};
+function partsFrom(prefix){return Object.entries(tmpParts[prefix]||{}).filter(e=>e[1]>0).map(([partId,qty])=>({partId,qty,reserved:0,ordered:0}))}
 function panel(o){
   let h='<div class="card"><h2>Akce</h2>';
   const S1=o.status;
@@ -266,44 +319,59 @@ function pageStock(){
 /* ---------- Akce ---------- */
 function validateDraft(){
   const d=draft,e=[];const phone=(d.phone||'').replace(/\D/g,'');
-  if(!d.cust&&!d.noAcc)e.push('Vyberte zákaznický účet, nebo zvolte „Zákazník nemá účet“.');
+  if(!d.cust&&!d.noAcc)e.push('Vyberte zákazníka.');
   if(phone.length<9)e.push('Telefon zákazníka je povinný (min. 9 číslic).');
-  if(d.noAcc&&!d.name.trim())e.push('Zadejte jméno zákazníka.');
-  if(d.cust&&!d.manualBike){if(d.bikeIdx==='')e.push('Vyberte kolo z účtu, nebo zvolte „Kolo není v účtu“.')}
-  else{if(!d.bname.trim()||!d.bserial.trim())e.push('Identifikace kola (název a sériové číslo) je povinná.');if(!d.btype)e.push('Vyberte typ kola.')}
+  if(!curBike(d)||!curBike(d).serial)e.push('Identifikace kola je povinná.');
   if(!Object.values(d.items).some(q=>q>0))e.push('Vyberte alespoň jeden servisní úkon.');
   if(!d.defect.trim())e.push('Popis závady je povinný.');
   return e;
 }
 const A={
- search(){readDraft();rerender()},
- noacc(){readDraft();draft.noAcc=true;draft.cust=null;rerender()},
- pick(t){readDraft();const c=S.customers.find(x=>x.id===t.dataset.id);draft.cust=c;draft.phone=c.phone;draft.noAcc=false;draft.manualBike=false;rerender()},
- unpick(){readDraft();draft.cust=null;draft.noAcc=false;draft.q='';rerender()},
- bikepick(t){readDraft();draft.bikeIdx=t.dataset.i;draft.items={};rerender()},
+ tab(t){readDraft();draft.tab=t.dataset.id;draft.msg='';draft.found=null;rerender()},
+ findcode(t){readDraft();const d=draft,v=d.codeQ.trim().toLowerCase();let hit=null;
+  S.customers.forEach(c=>c.bikes.forEach((b,i)=>{if(v&&b.serial.toLowerCase()===v)hit={c,i}}));
+  if(!hit){d.msg='Kolo s tímto sériovým číslem nebylo nalezeno. Najděte zákazníka v záložce Zákazník a zadejte kolo ručně.';return rerender()}
+  d.cust=hit.c;d.phone=hit.c.phone;d.bikeIdx=String(hit.i);d.manualBike=false;d.noAcc=false;d.msg='';d.step='catalog';rerender()},
+ findcust(t){readDraft();const d=draft,v=d.custQ.trim().toLowerCase(),dg=v.replace(/\D/g,'');d.msg='';
+  d.found=v?S.customers.filter(c=>c.id.toLowerCase()===v||c.email.toLowerCase()===v||c.name.toLowerCase().includes(v)||(dg.length>=6&&c.phone.replace(/\D/g,'').includes(dg))):[];rerender()},
+ pick(t){readDraft();const d=draft,c=S.customers.find(x=>x.id===t.dataset.id);d.cust=c;d.phone=c.phone;d.noAcc=false;d.manualBike=false;d.bikeIdx='';d.step='bike';d.msg='';rerender()},
+ manualcust(){readDraft();const d=draft;d.noAcc=true;d.cust=null;d.manualBike=true;d.step='bike';rerender()},
+ restart(){readDraft();const d=draft;d.cust=null;d.noAcc=false;d.step='start';d.tab='cust';d.found=null;d.bikeIdx='';d.err=[];rerender()},
+ tilecat(t){readDraft();const d=draft;if(!d.cust&&!d.noAcc){d.msg='Nejdřív vyberte zákazníka (záložka Zákazník).';return rerender()}d.btype=t.dataset.id;d.manualBike=true;d.step='bike';rerender()},
+ chip(t){readDraft();const d=draft,id=t.dataset.id;d.items[id]=(d.items[id]||0)+1;d.msg='';if(!d.cust&&!d.noAcc){d.tab='cust';d.msg='Úkon přidán. Nejdřív najděte zákazníka.'}rerender()},
+ bikepick(t){readDraft();draft.bikeIdx=t.dataset.i;draft.err=[];draft.step='catalog';rerender()},
  btypepick(t){readDraft();draft.btype=t.dataset.id;rerender()},
- svcplus(t){readDraft();const d=draft;d.items[t.dataset.id]=(d.items[t.dataset.id]||0)+1;rerender()},
- svcminus(t){readDraft();const d=draft;d.items[t.dataset.id]=Math.max(0,(d.items[t.dataset.id]||0)-1);rerender()},
  manualbike(){readDraft();draft.manualBike=true;rerender()},
  accbike(){readDraft();draft.manualBike=false;rerender()},
+ bikecontinue(){readDraft();const d=draft,e=[];
+  if(d.noAcc&&(d.phone||'').replace(/\D/g,'').length<9)e.push('Telefon zákazníka je povinný (min. 9 číslic).');
+  if(!d.bname.trim()||!d.bserial.trim())e.push('Identifikace kola (název a sériové číslo) je povinná.');if(!d.btype)e.push('Vyberte kategorii kola.');
+  d.err=e;if(!e.length)d.step='catalog';rerender()},
+ backbike(){readDraft();draft.step='bike';draft.err=[];rerender()},
+ backcat(){readDraft();draft.step='catalog';rerender()},
+ svcplus(t){readDraft();const d=draft;d.items[t.dataset.id]=(d.items[t.dataset.id]||0)+1;rerender()},
+ svcminus(t){readDraft();const d=draft;d.items[t.dataset.id]=Math.max(0,(d.items[t.dataset.id]||0)-1);rerender()},
+ tosummary(){readDraft();const d=draft;if(!Object.values(d.items).some(q=>q>0))return toast('Vyberte alespoň jeden servisní úkon.',true);d.step='summary';d.err=[];rerender()},
  saveorder(){
-  readDraft();const e=validateDraft();draft.err=e;if(e.length){rerender();return}
-  const d=draft,n=now();const id='Z'+String(S.seq.order++).padStart(4,'0');
-  const bike=(d.cust&&!d.manualBike)?d.cust.bikes[d.bikeIdx]:{name:d.bname.trim(),serial:d.bserial.trim(),type:d.btype};
+  readDraft();const d=draft;const e=validateDraft();d.err=e;if(e.length){rerender();return}
+  const n=now();const id='Z'+String(S.seq.order++).padStart(4,'0');
+  const bike=curBike(d);
   const items=S.services.filter(sv=>d.items[sv.id]>0).map(sv=>({id:sv.id,name:sv.name,qty:d.items[sv.id],price:priceOf(sv,bike.type)}));
-  const o={id,created:n.date+' '+n.time,customer:{name:d.cust?d.cust.name:(d.name.trim()||'(bez jména)'),phone:d.phone.trim(),account:d.cust?d.cust.id:null},bike:{name:bike.name,serial:bike.serial,type:bike.type},items,task:items.map(i=>i.name+(i.qty>1?' ×'+i.qty:'')).join(', '),defect:d.defect.trim(),status:ST.NEW,history:[],calls:[],tasks:[],diag:null,extra:null,technician:null,invoiceId:null,paymentRef:null};
+  const o={id,created:n.date+' '+n.time,due:new Date(Date.now()+2*864e5).toLocaleDateString('cs-CZ'),customer:{name:d.cust?d.cust.name:(d.name.trim()||'(bez jména)'),phone:d.phone.trim(),account:d.cust?d.cust.id:null},bike:{name:bike.name,serial:bike.serial,type:bike.type},items,task:items.map(i=>i.name+(i.qty>1?' ×'+i.qty:'')).join(', '),defect:d.defect.trim(),status:ST.NEW,history:[],calls:[],tasks:[],diag:null,extra:null,technician:null,invoiceId:null,paymentRef:null};
   log(o,'Zakázka založena, stav Přijato');S.orders.push(o);save();draft=null;toast('Zakázka '+id+' uložena');location.hash='#/o/'+id;
  },
- addpart(t){const p=t.dataset.prefix;const sel=$('#'+p+'part').value,q=parseInt($('#'+p+'qty').value,10);if(!sel||!(q>0))return toast('Vyberte díl a počet',true);
-  (tmpParts[p]=tmpParts[p]||[]).push({partId:sel,qty:q,reserved:0,ordered:0});keepFields();rerender();restoreFields()},
- delpart(t){tmpParts[t.dataset.prefix].splice(+t.dataset.i,1);keepFields();rerender();restoreFields()},
+ pcat(t){tmpCat[t.dataset.prefix]=t.dataset.c;keepFields();rerender();restoreFields()},
+ partplus(t){const p=t.dataset.prefix,m=(tmpParts[p]=tmpParts[p]||{});m[t.dataset.id]=(m[t.dataset.id]||0)+1;keepFields();rerender();restoreFields()},
+ partminus(t){const p=t.dataset.prefix,m=(tmpParts[p]=tmpParts[p]||{});m[t.dataset.id]=Math.max(0,(m[t.dataset.id]||0)-1);keepFields();rerender();restoreFields()},
+ flt(t){window._f=window._f===t.dataset.s?'':t.dataset.s;rerender()},
+ fltclear(){window._f='';window._q='';const e=document.getElementById('tsearch');if(e)e.value='';rerender()},
  diag(t){
   const o=ord(t.dataset.id);if(o.status!==ST.NEW)return toast('Zakázka už byla posouzena',true);
   const cause=$('#dcause').value.trim();
   if(!cause)return toast('Vyplňte příčinu závady',true);
   const war=$('#dwar').checked,exp=$('#dexp').checked;
-  const parts=(tmpParts.d||[]).map(x=>({...x}));reserveItems(parts);
-  o.diag={cause,warranty:war,parts,track:war?'Záruční':exp?'Expresní':'Standardní'};tmpParts.d=[];
+  const parts=partsFrom('d');reserveItems(parts);
+  o.diag={cause,warranty:war,parts,track:war?'Záruční':exp?'Expresní':'Standardní'};tmpParts.d={};
   const miss=parts.filter(i=>stillMissing(i)>0).map(i=>part(i.partId).name+' (chybí '+stillMissing(i)+')');
   log(o,'Posouzení: '+cause+'; záruka '+(war?'ano':'ne')+'; fronta '+o.diag.track+(miss.length?'; sklad: '+miss.join(', '):'; díly skladem'));
   if(war){setStatus(o,ST.READY,'záruka – přímo do prioritní fronty')}
@@ -340,7 +408,7 @@ const A={
  extra(t){
   const o=ord(t.dataset.id);const desc=$('#xdesc').value.trim(),price=parseFloat($('#xprice').value);
   if(!desc||!(price>=0))return toast('Vyplňte popis a cenu dodatečné opravy',true);
-  const parts=(tmpParts.x||[]).map(x=>({...x}));tmpParts.x=[];
+  const parts=partsFrom('x');tmpParts.x={};
   o.extra={desc,price,parts,approved:null};setStatus(o,ST.WAITX,'zjištěna další závada: '+desc);save();rerender();
  },
  close(t){
@@ -376,7 +444,7 @@ const A={
   save();toast('Dodávka přijata na sklad');rerender();
  },
  sim(t){S.sim[t.dataset.k]=t.checked;save()},
- reset(){if(confirm('Opravdu smazat všechna data?')){S=seed();save();draft=null;regState={inv:null,msg:'',err:false,method:'hotovost'};location.hash='#/orders';rerender()}}
+ reset(){if(confirm('Opravdu smazat všechna data?')){S=seed();save();draft=null;regState={inv:null,msg:'',err:false,method:'hotovost'};location.hash='#/home';rerender()}}
 };
 function orderMissing(o,items){
   items.forEach(it=>{const m=it.qty-it.reserved-(it.ordered||0);if(m>0){
@@ -394,14 +462,15 @@ function mkInvoice(o){
 }
 let keep={};
 function keepFields(){keep={};document.querySelectorAll('#app input[id],#app textarea[id],#app select[id]').forEach(e=>{keep[e.id]=e.type==='checkbox'?e.checked:e.value})}
-function restoreFields(){Object.keys(keep).forEach(k=>{const e=document.getElementById(k);if(!e||/part$|qty$/.test(k))return;if(e.type==='checkbox')e.checked=keep[k];else e.value=keep[k]});const d=document.querySelector('details');if(d&&(keep.xdesc||tmpParts.x&&tmpParts.x.length))d.open=true}
+function restoreFields(){Object.keys(keep).forEach(k=>{const e=document.getElementById(k);if(!e)return;if(e.type==='checkbox')e.checked=keep[k];else e.value=keep[k]});const d=document.querySelector('details');if(d&&(keep.xdesc||Object.values(tmpParts.x||{}).some(q=>q>0)))d.open=true}
 
 /* ---------- Router ---------- */
 function rerender(){
-  load();shell();const h=location.hash||'#/orders';let html;
+  load();shell();let h=location.hash;if(!h)h=isEmp()?'#/home':'#/queue';let html;
   if(h.startsWith('#/o/'))html=pageDetail(h.slice(4));
   else if(h.startsWith('#/invoice/'))html=pageInvoice(h.slice(10));
   else if(h.startsWith('#/receipt/'))html=pageReceipt(h.slice(10));
+  else if(h==='#/home')html=pageNew()
   else if(h==='#/new')html=pageNew();else if(h==='#/queue')html=pageQueue();else if(h==='#/pickup')html=pagePickup();
   else if(h==='#/register')html=pageRegister();else if(h==='#/stock')html=pageStock();else html=pageOrders();
   $('#app').innerHTML=html;
@@ -414,10 +483,15 @@ document.addEventListener('click',e=>{
 document.addEventListener('change',e=>{
   const t=e.target;
   if(t.dataset&&t.dataset.act&&t.type==='checkbox'){load();A[t.dataset.act](t);return}
-  if(t.id==='flt'){window._f=t.value;rerender()}
   if(t.id==='userSel'){user=t.value;try{sessionStorage.setItem('user',user)}catch(x){}rerender()}
 });
-window.addEventListener('hashchange',rerender);
+document.addEventListener('keydown',e=>{
+  if(e.target.id==='tsearch'&&e.key==='Enter'){window._q=e.target.value;window._f='';location.hash='#/orders';rerender()}
+  else if(e.key==='Enter'&&e.target.classList&&e.target.classList.contains('tile'))e.target.click();
+  else if(e.key==='Enter'&&(e.target.id==='codeQ'||e.target.id==='custQ')){const b=e.target.parentNode.querySelector('button');if(b)b.click()}
+});
+window.addEventListener('hashchange',()=>{if(location.hash==='#/home')draft=null;rerender()});
+document.addEventListener('click',e=>{const a=e.target.closest('#nav a[href="#/home"]');if(a&&location.hash==='#/home'){draft=null;rerender()}});
 window.addEventListener('storage',rerender);
 window.__app={get state(){return load()},ST};
 rerender();

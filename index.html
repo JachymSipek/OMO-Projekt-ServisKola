@@ -7,15 +7,16 @@
 <link rel="stylesheet" href="style.css">
 </head>
 <body>
-<header>
-  <div class="brand">Servis kol <small>prototyp Ú6 · skupina CECH_20</small></div>
-  <nav id="nav"></nav>
-  <div class="user">
-    <label for="userSel">Přihlášen:</label>
-    <select id="userSel"></select>
-  </div>
-</header>
-<main id="app"></main>
+<aside id="side"><div class="logo" title="Servis kol">SK</div><nav id="nav"></nav></aside>
+<div class="wrap">
+  <header>
+    <input id="tsearch" class="tsearch" placeholder="Vyhledat servisní úkon (ID, zákazník, telefon, kolo) a stisknout Enter">
+    <div class="spacer"></div>
+    <span class="mut small">Prodejna (demo) · skupina CECH_20</span>
+    <div class="user"><label for="userSel">Přihlášen:</label><select id="userSel"></select></div>
+  </header>
+  <main id="app"></main>
+</div>
 <div id="toast" role="status" aria-live="polite"></div>
 <script src="app.js"></script>
 </body>
