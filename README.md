@@ -19,7 +19,7 @@ Vpravo nahoře lze přepnout roli: **Zaměstnanec**, **Technik 1**, **Technik 2*
 ## Pokrytí
 | Případ užití | Obrazovka |
 |---|---|
-| UC01 Založení zakázky | Nová zakázka (hledání účtu, ruční zadání, validace) |
+| UC01 Založení zakázky | Nová zakázka (hledání účtu, výběr kola a typu kola, ceník úkonů s tlačítky + a −, validace) |
 | UC02 Posouzení a nabídka | Detail zakázky → rezervace skladu, nabídka, telefonát, třídění fronty |
 | UC03 Převzetí a oprava | Prioritní fronta, detail zakázky (objednávka dílů, dodatečná závada) |
 | UC04 Uzavření, faktura, platba | Detail zakázky, K vyzvednutí, Faktura (čárový kód), Pokladna, Účtenka |

@@ -2,7 +2,7 @@
  [
   "UC01 validace povinných polí",
   true,
-  "Telefon zákazníka je povinný (min. 9 číslic). | Zadejte jméno zákazníka. | Identifikace kola (název a sériové číslo) je povinná. | Vyberte servisní úkon. | Popis závady je povinný."
+  "Telefon zákazníka je povinný (min. 9 číslic). | Zadejte jméno zákazníka. | Identifikace kola (název a sériové číslo) je povinná. | Vyberte typ kola. | Vyberte alespoň jeden servisní úkon. | Popis závady je povinný."
  ],
  [
   "UC01 zakázka uložena, stav Přijato",
