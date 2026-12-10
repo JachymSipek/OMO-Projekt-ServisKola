@@ -1,0 +1,142 @@
+[
+ [
+  "UC01 validace povinných polí",
+  true,
+  "Telefon zákazníka je povinný (min. 9 číslic). | Zadejte jméno zákazníka. | Identifikace kola (název a sériové číslo) je povinná. | Vyberte servisní úkon. | Popis závady je povinný."
+ ],
+ [
+  "UC01 zakázka uložena, stav Přijato",
+  true,
+  ""
+ ],
+ [
+  "UC02 sklad: 3 požadováno, 2 rezervováno, 1 chybí",
+  true,
+  "{\"partId\": \"p2\", \"qty\": 3, \"reserved\": 2, \"ordered\": 0}"
+ ],
+ [
+  "UC02 stav Čeká na schválení (standardní)",
+  true,
+  ""
+ ],
+ [
+  "UC02 schválení zablokováno bez hovoru",
+  true,
+  ""
+ ],
+ [
+  "UC02 A3 nedovoláno – stav zůstává",
+  true,
+  ""
+ ],
+ [
+  "UC02 po souhlasu Připraveno k převzetí",
+  true,
+  ""
+ ],
+ [
+  "UC02 záznam hovorů (2 hovory)",
+  true,
+  ""
+ ],
+ [
+  "UC03 převzetí – Čeká na díly + automatická objednávka",
+  true,
+  ""
+ ],
+ [
+  "UC03 A5 druhý technik dostane varování",
+  true,
+  "Zakázku již převzal Technik 1 – vyberte jinou."
+ ],
+ [
+  "UC03 zakázku drží Technik 1",
+  true,
+  ""
+ ],
+ [
+  "UC03 doručení → V opravě",
+  true,
+  ""
+ ],
+ [
+  "UC04 A1 uzavření blokováno (nehotové úkony)",
+  true,
+  ""
+ ],
+ [
+  "UC03 A2 Čeká na dodatečné schválení",
+  true,
+  ""
+ ],
+ [
+  "UC03 A4 neschváleno → V opravě, oprava se nezapíše",
+  true,
+  ""
+ ],
+ [
+  "UC04 uzavření → Připraveno k vyzvednutí + faktura",
+  true,
+  ""
+ ],
+ [
+  "UC04 přehled k vyzvednutí s telefonem",
+  true,
+  ""
+ ],
+ [
+  "UC04 faktura má čárový kód s ID",
+  true,
+  ""
+ ],
+ [
+  "UC04 A4 pokladna nedostupná – faktura zůstává",
+  true,
+  ""
+ ],
+ [
+  "UC04 karta zamítnuta – nezaplaceno",
+  true,
+  ""
+ ],
+ [
+  "UC04 hotovost → Zaplaceno",
+  true,
+  ""
+ ],
+ [
+  "UC02 A1 záruka → přímo Připraveno k převzetí",
+  true,
+  ""
+ ],
+ [
+  "UC03 bez chybějících dílů → V opravě",
+  true,
+  ""
+ ],
+ [
+  "UC04 A2 chyba tvorby faktury – stav Připraveno k vyzvednutí, faktura chybí",
+  true,
+  ""
+ ],
+ [
+  "UC04 A2 opakování – právě jedna faktura (bez duplicity)",
+  true,
+  ""
+ ],
+ [
+  "UC04 platba bez potvrzení – nesmí být Zaplaceno",
+  true,
+  ""
+ ],
+ [
+  "UC04 po potvrzení Zaplaceno (záruka, 0 Kč)",
+  true,
+  ""
+ ],
+ [
+  "Bez chyb v konzoli",
+  true,
+  ""
+ ]
+]
