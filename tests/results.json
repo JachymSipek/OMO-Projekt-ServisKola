@@ -10,6 +10,16 @@
   ""
  ],
  [
+  "UC01 po výběru dílu vyskočí okno se souvisejícími úkony",
+  true,
+  "Servisní úkony k dílu\nPřehazovačka zadní\n8190772 · 690 Kč\n\nVyberte úkony, které se k tomuto dílu mají přidat do zakázky:\n\nSeřízení řazení\n20 min\n190 Kč\nVýměna lanka brzdy / řazení\n30 min\n250 Kč\nJen díl, bez úkonů\nPřidat vybrané úkony"
+ ],
+ [
+  "UC01 úkon přidán z okna (s8)",
+  true,
+  ""
+ ],
+ [
   "UC01 bez popisu závady nelze uložit",
   true,
   ""
@@ -116,6 +126,16 @@
  ],
  [
   "UC04 hotovost → Zaplaceno",
+  true,
+  ""
+ ],
+ [
+  "UC01 díl vybraný při příjmu je předvyplněn v posouzení",
+  true,
+  ""
+ ],
+ [
+  "UC01 díl vybraný při příjmu je předvyplněn v posouzení",
   true,
   ""
  ],

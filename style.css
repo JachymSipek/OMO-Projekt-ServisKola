@@ -80,3 +80,8 @@ button.big{padding:12px 26px;font-weight:700}
 .col a.on{background:#eef0fd}.n{background:#e9eafb;border-radius:99px;padding:0 9px;font-size:13px;text-decoration:none}
 details summary{cursor:pointer;margin:6px 0}
 @media print{#side,header,.bar,.noprint,#toast{display:none!important}.wrap{margin:0}body{background:#fff}main{margin:0}.card{border:0}}
+
+.overlay{position:fixed;inset:0;background:rgba(10,12,30,.5);display:flex;align-items:center;justify-content:center;z-index:30;padding:16px}
+.modal{background:#fff;border-radius:14px;padding:20px 24px;max-width:520px;width:100%;box-shadow:0 12px 40px rgba(0,0,0,.35);max-height:90vh;overflow:auto}
+.opt{display:flex;align-items:center;gap:12px;border:1.5px solid var(--line);border-radius:10px;padding:10px 12px;margin:8px 0;color:var(--ink);font-size:15px;cursor:pointer}
+.opt input{width:18px;height:18px}
