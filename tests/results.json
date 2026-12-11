@@ -170,6 +170,21 @@
   ""
  ],
  [
+  "UC01 zákazník potvrzuje cenu při příjmu (zaškrtnuto)",
+  true,
+  ""
+ ],
+ [
+  "UC02 cena nepřevyšuje potvrzenou → rovnou Připraveno k převzetí, bez telefonátu",
+  true,
+  ""
+ ],
+ [
+  "UC02 cena nepotvrzená při příjmu → Čeká na schválení (telefonát)",
+  true,
+  ""
+ ],
+ [
   "Bez chyb v konzoli",
   true,
   ""

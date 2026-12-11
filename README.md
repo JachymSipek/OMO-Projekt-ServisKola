@@ -13,6 +13,10 @@ Aplikace byla vytvořena s pomocí AI (Claude), viz ověřovací protokol `docs/
 
 Data se ukládají do `localStorage` prohlížeče. Smazání dat: stránka „Sklad & simulace“ → tlačítko pro reset.
 
+## Odchylky od Ú5 (zjištěné při ověřování)
+- Cena se potvrzuje při příjmu; po posouzení jde zakázka rovnou do fronty, pokud cena nevzrostla. Telefonát je nutný jen při navýšení ceny.
+- Díl lze vybrat už při založení zakázky (okno se souvisejícími úkony).
+
 ## Role
 Vpravo nahoře lze přepnout roli: **Zaměstnanec**, **Technik 1**, **Technik 2**
 (role se drží v rámci karty prohlížeče, takže ve dvou kartách lze simulovat dva techniky).

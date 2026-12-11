@@ -120,6 +120,18 @@ async def main():
         check('UC04 platba bez potvrzení – nesmí být Zaplaceno',await st(emp,'Z0002')=='Připraveno k vyzvednutí')
         await emp.goto(URL+'#/stock'); await emp.uncheck('#sim_noConfirm'); await emp.goto(URL+'#/register'); await emp.fill('#scan','FA20260002'); await emp.click('button:has-text("Načíst")'); await emp.click('text=Zaplatit')
         check('UC04 po potvrzení Zaplaceno (záruka, 0 Kč)',await st(emp,'Z0002')=='Zaplaceno')
+        # --- cena potvrzená při příjmu: bez telefonátu
+        await emp.goto(URL+'#/stock'); await emp.uncheck('#sim_noConfirm') if await emp.locator('#sim_noConfirm:checked').count() else None
+        await emp.goto(URL+'#/home'); await emp.reload(); await emp.click('[data-act=tab][data-id=cust]'); await emp.fill('#custQ','SVOBODA'); await emp.click('button:has-text("Hledat")'); await emp.click('.tile[data-act=pick]')
+        await emp.click('.tile[data-act=bikepick] >> nth=1'); await emp.click('[data-act=svcplus][data-id=s7]'); await emp.click('text=Vytvořit zakázku')
+        check('UC01 zákazník potvrzuje cenu při příjmu (zaškrtnuto)',await emp.is_checked('#agree'))
+        await emp.fill('#defect','Slabé brzdy'); await emp.click('text=Uložit zakázku'); await emp.wait_for_selector('h1:has-text("Z0003")')
+        await emp.fill('#dcause','Seřízení'); await emp.click('text=Zkontrolovat sklad')
+        check('UC02 cena nepřevyšuje potvrzenou → rovnou Připraveno k převzetí, bez telefonátu',await st(emp,'Z0003')=='Připraveno k převzetí' and await emp.evaluate("window.__app.state.orders[2].calls.length")==0)
+        await emp.goto(URL+'#/home'); await emp.reload(); await emp.click('[data-act=tab][data-id=cust]'); await emp.fill('#custQ','svoboda'); await emp.click('button:has-text("Hledat")'); await emp.click('.tile[data-act=pick]')
+        await emp.click('.tile[data-act=bikepick] >> nth=1'); await emp.click('[data-act=svcplus][data-id=s7]'); await emp.click('text=Vytvořit zakázku'); await emp.uncheck('#agree'); await emp.fill('#defect','Slabé brzdy 2'); await emp.click('text=Uložit zakázku'); await emp.wait_for_selector('h1:has-text("Z0004")')
+        await emp.fill('#dcause','Seřízení'); await emp.click('text=Zkontrolovat sklad')
+        check('UC02 cena nepotvrzená při příjmu → Čeká na schválení (telefonát)',await st(emp,'Z0004')=='Čeká na schválení')
         await emp.goto(URL+'#/orders'); await shot(emp,'08_prehled')
         check('Bez chyb v konzoli',not errs,'; '.join(errs))
         await b.close()
